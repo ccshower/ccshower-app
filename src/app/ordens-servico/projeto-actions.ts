@@ -472,7 +472,10 @@ export async function agendarInstalacaoProjeto(
   }
 }
 
-/** Persiste apenas `valor_projeto` — não altera valor comercial nem final. */
+/**
+ * Grava a revisão do projeto e, quando há valor, atualiza o contratado (`valor_final`).
+ * O comercial permanece como histórico da visita.
+ */
 export async function salvarValorProjeto(
   osId: string,
   valorRaw: string,
@@ -487,7 +490,11 @@ export async function salvarValorProjeto(
 
     const { error } = await supabase
       .from("ordens_servico")
-      .update({ valor_projeto: parsed.value })
+      .update(
+        parsed.value == null
+          ? { valor_projeto: null }
+          : { valor_projeto: parsed.value, valor_final: parsed.value },
+      )
       .eq("id", osId);
 
     if (error) return { ok: false, message: mapDbErrorValores(error.message) };

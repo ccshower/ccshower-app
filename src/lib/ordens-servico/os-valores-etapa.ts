@@ -40,8 +40,25 @@ export function initialValorComercialInput(os: OsValoresEtapa): string {
   return moneyInputFromNumber(os.valor_comercial);
 }
 
+/**
+ * Base do campo de projeto.
+ * Usa a revisão já gravada no projeto. Se ela só repetir o comercial enquanto
+ * existir um valor aprovado diferente, ignora essa cópia e parte do valor final.
+ */
 export function initialValorProjetoInput(os: OsValoresEtapa): string {
-  return moneyInputFromNumber(os.valor_projeto ?? os.valor_comercial);
+  const projeto = toMoney(os.valor_projeto);
+  const final = toMoney(os.valor_final);
+  const comercial = toMoney(os.valor_comercial);
+  const projetoRepeteComercial =
+    projeto != null &&
+    final != null &&
+    comercial != null &&
+    projeto === comercial &&
+    final !== projeto;
+
+  return moneyInputFromNumber(
+    projetoRepeteComercial ? final : (projeto ?? final ?? comercial),
+  );
 }
 
 export function initialValorFinalInput(os: OsValoresEtapa): string {

@@ -113,6 +113,7 @@ export function OsWorkspaceProject({
     ordem.installation_notes,
     ordem.valor_comercial,
     ordem.valor_projeto,
+    ordem.valor_final,
     ordem.fornecedor_id,
     ordem.data_prevista_material,
     ordem.id,
@@ -322,6 +323,12 @@ export function OsWorkspaceProject({
           label={t("os.workspace.valores.commercial")}
           value={ordem.valor_comercial}
         />
+        {ordem.valor_final != null ? (
+          <OsValorReadonlyRow
+            label={t("os.workspace.valores.final")}
+            value={ordem.valor_final}
+          />
+        ) : null}
         <div className="mt-3 border-t border-cc-border/50 pt-3">
           <OsValorEditableField
             label={t("os.workspace.valores.project")}
