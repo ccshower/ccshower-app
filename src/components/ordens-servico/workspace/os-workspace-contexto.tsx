@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 
+import { listarFotosInstalacao } from "@/app/ordens-servico/instalacao-actions";
 import { listarAnexosVisitaComUrls } from "@/app/ordens-servico/visita-comercial-actions";
 import { OsAmbientesAnexosFileGrouped } from "@/components/ordens-servico/os-ambientes-anexos-file-grouped";
+import { OsInstallationPhotosSection } from "@/components/ordens-servico/os-installation-photos-gallery";
 import {
   OsAmbientesPhotosGrouped,
   useVisitPhotosGrouped,
@@ -25,6 +27,7 @@ type Props = {
 export function OsWorkspaceContextoOperacional({ ordem }: Props) {
   const etapa = parseOsStage(ordem.etapa_atual);
   const [anexos, setAnexos] = useState<OsAnexoComUrl[]>([]);
+  const [fotosInstalacao, setFotosInstalacao] = useState<OsAnexoComUrl[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -58,13 +61,17 @@ export function OsWorkspaceContextoOperacional({ ordem }: Props) {
     if (!shouldShow) return;
     startTransition(async () => {
       setError(null);
-      const r = await listarAnexosVisitaComUrls(ordem.id);
+      const [r, fotos] = await Promise.all([
+        listarAnexosVisitaComUrls(ordem.id),
+        listarFotosInstalacao(ordem.id),
+      ]);
       if (r.error) {
         setError(r.error);
         setAnexos([]);
-        return;
+      } else {
+        setAnexos(r.anexos as OsAnexoComUrl[]);
       }
-      setAnexos(r.anexos as OsAnexoComUrl[]);
+      setFotosInstalacao(fotos.error ? [] : fotos.fotos);
     });
   }, [ordem.id, shouldShow]);
 
@@ -97,7 +104,8 @@ export function OsWorkspaceContextoOperacional({ ordem }: Props) {
     itensSeparacao.length > 0 ||
     anexosCnc.length > 0 ||
     Boolean(installationNotesRaw) ||
-    Boolean(installationExecutionNotesRaw);
+    Boolean(installationExecutionNotesRaw) ||
+    fotosInstalacao.length > 0;
 
   if (!shouldShow) return null;
 
@@ -149,6 +157,15 @@ export function OsWorkspaceContextoOperacional({ ordem }: Props) {
             <p className="mt-1 text-sm font-medium text-cc-deep">
               {tCoatingYes()}
             </p>
+          </div>
+        ) : null}
+
+        {fotosInstalacao.length > 0 ? (
+          <div className="mt-3">
+            <OsInstallationPhotosSection
+              fotos={fotosInstalacao}
+              ambientes={ambientes}
+            />
           </div>
         ) : null}
 

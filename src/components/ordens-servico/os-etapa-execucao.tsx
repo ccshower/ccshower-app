@@ -6,6 +6,7 @@ import { agendarVisitaExistente } from "@/app/ordens-servico/actions";
 import { AgendarVisitaForm } from "@/components/ordens-servico/agendar-visita-form";
 import { OsBloqueioFluxoAviso } from "@/components/ordens-servico/os-bloqueio-fluxo-aviso";
 import { OsEtapaCommercialExecucao } from "@/components/ordens-servico/os-etapa-commercial-execucao";
+import { OsInstallationPhotosGallery } from "@/components/ordens-servico/os-installation-photos-gallery";
 import { isOsFluxoBloqueado } from "@/lib/ordens-servico/os-bloqueio-fluxo";
 import { t, tOsStage } from "@/lib/i18n";
 import { parseOsStage } from "@/lib/ordens-servico/operacional-snapshot";
@@ -54,10 +55,14 @@ export function OsEtapaExecucao({ ordem, equipes = [], onAtualizado }: Props) {
 
   if (etapa === "completed") {
     return (
-      <section className="rounded-ds-lg border border-emerald-200 bg-emerald-50/80 px-4 py-6 text-center">
-        <p className="text-sm font-medium text-emerald-900">
+      <section className="space-y-3 rounded-ds-lg border border-emerald-200 bg-emerald-50/80 px-4 py-6">
+        <p className="text-center text-sm font-medium text-emerald-900">
           {t("os.workflow.pipelineDone")}
         </p>
+        <OsInstallationPhotosGallery
+          osId={ordem.id}
+          ambientes={ordem.ambientes ?? []}
+        />
       </section>
     );
   }

@@ -170,6 +170,7 @@ export const enUS = {
       contextMeasurements: "Measurements",
       contextPhotos: "Photos",
       contextPhotosGroupedHint: "Grouped by environment from the commercial visit.",
+      contextInstallationPhotos: "Installation photos",
       contextFiles: "Technical files",
       contextOpenPhoto: "Open photo",
       contextOpenFile: "Open file",

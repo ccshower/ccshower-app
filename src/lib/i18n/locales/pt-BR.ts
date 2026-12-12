@@ -169,6 +169,7 @@ export const ptBR = {
       contextMeasurements: "Medições",
       contextPhotos: "Fotos",
       contextPhotosGroupedHint: "Agrupadas por ambiente da visita comercial.",
+      contextInstallationPhotos: "Fotos da instalação",
       contextFiles: "Arquivos técnicos",
       contextOpenPhoto: "Abrir foto",
       contextOpenFile: "Abrir arquivo",

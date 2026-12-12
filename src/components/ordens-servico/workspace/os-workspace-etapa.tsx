@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { OsBloqueioFluxoAviso } from "@/components/ordens-servico/os-bloqueio-fluxo-aviso";
 import { OsWorkspaceCommercial } from "@/components/ordens-servico/workspace/os-workspace-commercial";
 import { OsWorkspaceFinancial } from "@/components/ordens-servico/workspace/os-workspace-financial";
+import { OsInstallationPhotosGallery } from "@/components/ordens-servico/os-installation-photos-gallery";
 import { OsWorkspaceInstallation } from "@/components/ordens-servico/workspace/os-workspace-installation";
 import { OsWorkspaceInstallSchedule } from "@/components/ordens-servico/workspace/os-workspace-install-schedule";
 import { OsWorkspaceProject } from "@/components/ordens-servico/workspace/os-workspace-project";
@@ -117,9 +118,15 @@ export function OsWorkspaceEtapa({
 
   if (etapa === "completed") {
     return (
-      <p className="py-6 text-center text-sm text-cc-muted">
-        {t("os.workflow.pipelineDone")}
-      </p>
+      <div className="space-y-3">
+        <p className="py-2 text-center text-sm text-cc-muted">
+          {t("os.workflow.pipelineDone")}
+        </p>
+        <OsInstallationPhotosGallery
+          osId={ordem.id}
+          ambientes={ordem.ambientes ?? []}
+        />
+      </div>
     );
   }
 
