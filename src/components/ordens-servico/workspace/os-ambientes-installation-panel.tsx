@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { salvarStatusAmbienteInstalacao } from "@/app/ordens-servico/instalacao-actions";
+import { OsAmbienteAtivoButton } from "@/components/ordens-servico/os-ambiente-ativo-button";
 import { OsPhotoUploadActions } from "@/components/ordens-servico/os-photo-upload-actions";
 import {
   ambienteInstalacaoFromRow,
@@ -13,7 +14,7 @@ import {
   type AmbienteInstalacaoCapture,
   type OsAmbienteInstalacaoStatus,
 } from "@/lib/ordens-servico/os-ambiente-instalacao";
-import { groupAnexosByAmbiente } from "@/lib/ordens-servico/os-ambientes";
+import { groupAnexosByAmbiente, isAmbienteAtivo } from "@/lib/ordens-servico/os-ambientes";
 import { uploadFotosInstalacaoViaApi } from "@/lib/ordens-servico/upload-anexos-client";
 import { t } from "@/lib/i18n";
 import type { OrdemServicoWithRelations, OsAmbiente, OsAnexoComUrl } from "@/lib/types/database";
@@ -47,6 +48,7 @@ function AmbienteInstalacaoCard({
   ambiente,
   fotos,
   disabled,
+  canDisable,
   onAtualizado,
   onReloadFotos,
   onMessage,
@@ -55,6 +57,7 @@ function AmbienteInstalacaoCard({
   ambiente: OsAmbiente;
   fotos: OsAnexoComUrl[];
   disabled?: boolean;
+  canDisable: boolean;
   onAtualizado: () => void;
   onReloadFotos: () => Promise<void>;
   onMessage?: (message: string | null) => void;
@@ -85,6 +88,33 @@ function AmbienteInstalacaoCard({
     () => motivosBloqueioAmbienteInstalacao(categoria),
     [categoria],
   );
+
+  if (!isAmbienteAtivo(ambiente)) {
+    return (
+      <li className="rounded-sm border border-dashed border-cc-border bg-cc-surface/40 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-cc-muted">{ambiente.nome}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-ds bg-cc-canvas px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cc-muted">
+              {t("os.ambientes.disabledBadge")}
+            </span>
+            <OsAmbienteAtivoButton
+              osId={ordemId}
+              ambienteId={ambiente.id}
+              nome={ambiente.nome}
+              ativo={false}
+              canDisable={canDisable}
+              onChanged={onAtualizado}
+              onError={(message) => onMessage?.(message)}
+            />
+          </div>
+        </div>
+        <p className="mt-2 text-xs font-light text-cc-muted">
+          {t("os.ambientes.disabledHint")}
+        </p>
+      </li>
+    );
+  }
 
   function persistStatus(next: AmbienteInstalacaoCapture) {
     startTransition(async () => {
@@ -212,11 +242,22 @@ function AmbienteInstalacaoCard({
     <li className="rounded-sm border border-cc-border bg-white/80 p-3 shadow-sheet">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-cc-ink">{ambiente.nome}</p>
-        <span
-          className={`rounded-ds px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusBadgeClass(status)}`}
-        >
-          {t(`os.workspace.installation.ambienteStatus.${status}`)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-ds px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusBadgeClass(status)}`}
+          >
+            {t(`os.workspace.installation.ambienteStatus.${status}`)}
+          </span>
+          <OsAmbienteAtivoButton
+            osId={ordemId}
+            ambienteId={ambiente.id}
+            nome={ambiente.nome}
+            ativo
+            canDisable={canDisable}
+            onChanged={onAtualizado}
+            onError={(message) => onMessage?.(message)}
+          />
+        </div>
       </div>
 
       {ambiente.especificacoes?.trim() ? (
@@ -364,6 +405,7 @@ export function OsAmbientesInstallationPanel({
   onMessage,
 }: Props) {
   const ambientes = ordem.ambientes ?? [];
+  const podeDesabilitar = ambientes.filter(isAmbienteAtivo).length > 1;
   const { groups, orphans } = groupAnexosByAmbiente(fotos, ambientes);
 
   if (ambientes.length === 0) return null;
@@ -383,6 +425,7 @@ export function OsAmbientesInstallationPanel({
             ambiente={amb}
             fotos={groups.find((g) => g.ambienteId === amb.id)?.fotos ?? []}
             disabled={disabled}
+            canDisable={podeDesabilitar}
             onAtualizado={onAtualizado}
             onReloadFotos={onReloadFotos}
             onMessage={onMessage}

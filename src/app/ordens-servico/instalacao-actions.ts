@@ -152,7 +152,6 @@ function buildInstallationPaymentUpdate(
         installation_payment_amount: null,
         installation_payment_method: null,
         installation_payment_notes: null,
-        installation_balance_pending_acknowledged: false,
       },
     };
   }

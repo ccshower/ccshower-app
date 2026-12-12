@@ -2,8 +2,9 @@
 
 import { useRef, useState, useTransition } from "react";
 
+import { OsAmbienteAtivoButton } from "@/components/ordens-servico/os-ambiente-ativo-button";
 import { OsAmbientesAnexosFileGrouped } from "@/components/ordens-servico/os-ambientes-anexos-file-grouped";
-import { groupAnexosByAmbiente } from "@/lib/ordens-servico/os-ambientes";
+import { groupAnexosByAmbiente, isAmbienteAtivo } from "@/lib/ordens-servico/os-ambientes";
 import {
   ambienteInstalacaoFromRow,
   isAmbienteInstalacaoBloqueado,
@@ -131,18 +132,41 @@ export function OsAmbientesCncProjectPanel({
             const editavel = isAmbienteProjetoEditavel(amb, ambientes);
             const concluido = isAmbienteInstalacaoConcluido(amb);
             const bloqueado = isAmbienteInstalacaoBloqueado(amb);
-            const cardLocked = disabled || pending || !editavel;
+            const fora = !isAmbienteAtivo(amb);
+            const cardLocked = disabled || pending || !editavel || fora;
+            const podeDesabilitar = ambientes.filter(isAmbienteAtivo).length > 1;
 
             return (
               <li
                 key={amb.id}
-                className={`rounded-sm border bg-white/80 p-3 shadow-sheet ${
-                  !editavel ? "border-cc-border/60 opacity-80" : "border-cc-border"
+                className={`rounded-sm border p-3 shadow-sheet ${
+                  fora
+                    ? "border-dashed border-cc-border bg-cc-surface/40"
+                    : !editavel
+                      ? "border-cc-border/60 bg-white/80 opacity-80"
+                      : "border-cc-border bg-white/80"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-cc-ink">{amb.nome}</p>
+                  <p className={`text-sm font-medium ${fora ? "text-cc-muted" : "text-cc-ink"}`}>
+                    {amb.nome}
+                  </p>
                   <div className="flex flex-wrap items-center gap-2">
+                    {fora ? (
+                      <span className="rounded-ds bg-cc-canvas px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cc-muted">
+                        {t("os.ambientes.disabledBadge")}
+                      </span>
+                    ) : null}
+                    <OsAmbienteAtivoButton
+                      osId={ordem.id}
+                      ambienteId={amb.id}
+                      nome={amb.nome}
+                      ativo={!fora}
+                      canDisable={podeDesabilitar}
+                      disabled={concluido && !fora}
+                      onChanged={onAtualizado}
+                      onError={(message) => onMessage?.(message)}
+                    />
                     {concluido ? (
                       <span className="rounded-ds bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
                         {t("os.workspace.project.ambienteInstalado")}
@@ -201,10 +225,19 @@ export function OsAmbientesCncProjectPanel({
                   </ul>
                 ) : (
                   <p className="mt-2 text-xs text-cc-muted">
-                    {t("os.workspace.project.cncNoneForAmbiente")}
+                    {fora
+                      ? t("os.ambientes.disabledHint")
+                      : t("os.workspace.project.cncNoneForAmbiente")}
                   </p>
                 )}
 
+                {fora && files.length > 0 ? (
+                  <p className="mt-2 text-xs text-cc-muted">
+                    {t("os.ambientes.disabledHint")}
+                  </p>
+                ) : null}
+
+                {fora ? null : (
                 <button
                   type="button"
                   disabled={cardLocked}
@@ -217,6 +250,7 @@ export function OsAmbientesCncProjectPanel({
                       ? t("os.workspace.project.cncUploading")
                       : t("os.workspace.project.cncUploadForAmbiente")}
                 </button>
+                )}
               </li>
             );
           })}

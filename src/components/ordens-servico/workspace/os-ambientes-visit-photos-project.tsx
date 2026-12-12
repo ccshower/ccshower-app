@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { listarAnexosVisitaComUrls } from "@/app/ordens-servico/visita-comercial-actions";
+import { OsAmbienteAtivoButton } from "@/components/ordens-servico/os-ambiente-ativo-button";
 import {
   OsAmbientesPhotosGrouped,
   useVisitPhotosGrouped,
 } from "@/components/ordens-servico/os-ambientes-photos-grouped";
+import { isAmbienteAtivo } from "@/lib/ordens-servico/os-ambientes";
 import { OsVisitPhotosPreviewDialog } from "@/components/ordens-servico/os-visit-photos-preview-dialog";
 import { t } from "@/lib/i18n";
 import type { OrdemServicoWithRelations, OsAnexoComUrl } from "@/lib/types/database";
@@ -17,8 +19,10 @@ const sectionLabel =
 /** Read-only visit photos grouped by environment (project stage). */
 export function OsAmbientesVisitPhotosProject({
   ordem,
+  onAtualizado,
 }: {
   ordem: OrdemServicoWithRelations;
+  onAtualizado?: () => void;
 }) {
   const ambientes = ordem.ambientes ?? [];
   const [anexos, setAnexos] = useState<OsAnexoComUrl[]>(ordem.anexos_visita ?? []);
@@ -78,6 +82,21 @@ export function OsAmbientesVisitPhotosProject({
               anexos={images}
               variant="buttons"
               showEmptyAmbientes={ambientes.length > 0}
+              ambienteAction={
+                onAtualizado
+                  ? (amb) => (
+                      <OsAmbienteAtivoButton
+                        osId={ordem.id}
+                        ambienteId={amb.id}
+                        nome={amb.nome}
+                        ativo={isAmbienteAtivo(amb)}
+                        canDisable={ambientes.filter(isAmbienteAtivo).length > 1}
+                        onChanged={onAtualizado}
+                        onError={setError}
+                      />
+                    )
+                  : undefined
+              }
               onPhotoClick={(_item, flatIndex) => {
                 setPreviewIndex(flatIndex);
                 setPreviewOpen(true);

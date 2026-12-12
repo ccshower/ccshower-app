@@ -118,6 +118,7 @@ export function OsAmbientesComercialPanel({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [coating, setCoating] = useState(() => coatingFromOrdem(ordem));
 
   const useMultiAmbiente = rows.some((r) => r.nome.trim().length > 0);
@@ -232,6 +233,51 @@ export function OsAmbientesComercialPanel({
 
   function removeRow(id: string) {
     setRows((prev) => prev.filter((r) => r.id !== id));
+  }
+
+  function toggleAmbienteAtivo(row: OsAmbienteFormRow) {
+    const nextAtivo = row.ativo === false;
+    if (!nextAtivo) {
+      const activeNamed = rowsRef.current.filter(
+        (r) => r.nome.trim() && r.ativo !== false,
+      );
+      if (activeNamed.length <= 1) {
+        onMessage?.(t("os.ambientes.lastActive"));
+        return;
+      }
+      const label = row.nome.trim() || t("os.ambientes.roomLabel", { n: "" });
+      if (!confirm(t("os.ambientes.confirmDisable", { name: label }))) return;
+    }
+
+    const next = rowsRef.current.map((r) =>
+      r.id === row.id ? { ...r, ativo: nextAtivo } : r,
+    );
+    rowsRef.current = next;
+    setRows(next);
+    setTogglingId(row.id);
+    saveChain.current = saveChain.current
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          const toSave = next.filter((r) => r.nome.trim().length > 0);
+          const r = await salvarAmbientesComercial(ordem.id, toSave);
+          if (!r.ok) {
+            onMessage?.(r.message);
+            return;
+          }
+          if (r.ambientes && r.ambientes.length > 0) {
+            const mapped = r.ambientes.map(ambienteRowFromDb);
+            rowsRef.current = mapped;
+            setRows(mapped);
+          }
+          onAmbientesSaved?.(r.ambientes ?? []);
+          setFeedback(
+            nextAtivo ? t("os.ambientes.enabledOk") : t("os.ambientes.disabledOk"),
+          );
+        } finally {
+          setTogglingId((current) => (current === row.id ? null : current));
+        }
+      });
   }
 
   async function doSalvarAmbientes(
@@ -390,23 +436,71 @@ export function OsAmbientesComercialPanel({
           <p className="mt-3 text-sm text-cc-muted">{t("os.ambientes.empty")}</p>
         ) : (
           <ul className="mt-3 space-y-3">
-            {rows.map((row, index) => (
+            {rows.map((row, index) => {
+              const rowAtivo = row.ativo !== false;
+              const activeNamedCount = rows.filter(
+                (r) => r.nome.trim() && r.ativo !== false,
+              ).length;
+              return (
               <li
                 key={row.id}
-                className="rounded-sm border border-cc-border bg-white/80 p-3 shadow-sheet"
+                className={`rounded-sm border p-3 shadow-sheet ${
+                  rowAtivo
+                    ? "border-cc-border bg-white/80"
+                    : "border-dashed border-cc-border bg-cc-surface/50"
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-cc-muted">
-                    {t("os.ambientes.roomLabel", { n: String(index + 1) })}
-                  </p>
-                  <button
-                    type="button"
-                    disabled={disabled || pending}
-                    onClick={() => removeRow(row.id)}
-                    className="text-xs text-cc-muted hover:text-cc-red"
-                  >
-                    {t("os.ambientes.remove")}
-                  </button>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-cc-muted">
+                      {t("os.ambientes.roomLabel", { n: String(index + 1) })}
+                    </p>
+                    {!rowAtivo ? (
+                      <span className="mt-1 inline-block rounded-ds bg-cc-canvas px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cc-muted">
+                        {t("os.ambientes.disabledBadge")}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {row.nome.trim() ? (
+                      <button
+                        type="button"
+                        disabled={
+                          disabled ||
+                          pending ||
+                          togglingId === row.id ||
+                          (rowAtivo && activeNamedCount <= 1)
+                        }
+                        title={
+                          rowAtivo && activeNamedCount <= 1
+                            ? t("os.ambientes.lastActive")
+                            : undefined
+                        }
+                        onClick={() => toggleAmbienteAtivo(row)}
+                        className={`rounded-sm border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] disabled:cursor-not-allowed disabled:opacity-40 ${
+                          rowAtivo
+                            ? "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
+                            : "border-cc-border bg-white text-cc-deep hover:bg-cc-border-light"
+                        }`}
+                      >
+                        {togglingId === row.id
+                          ? t("os.ambientes.saving")
+                          : rowAtivo
+                            ? t("os.ambientes.disable")
+                            : t("os.ambientes.enable")}
+                      </button>
+                    ) : null}
+                    {rowAtivo ? (
+                      <button
+                        type="button"
+                        disabled={disabled || pending}
+                        onClick={() => removeRow(row.id)}
+                        className="text-xs text-cc-muted hover:text-cc-red"
+                      >
+                        {t("os.ambientes.remove")}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <label className="block sm:col-span-2">
@@ -417,7 +511,7 @@ export function OsAmbientesComercialPanel({
                       type="text"
                       className={`mt-1 ${inputClass}`}
                       value={row.nome}
-                      disabled={disabled || pending}
+                      disabled={disabled || pending || !rowAtivo}
                       placeholder={t("os.ambientes.namePlaceholder")}
                       onChange={(e) => updateRow(row.id, { nome: e.target.value })}
                       onBlur={() => {
@@ -432,7 +526,7 @@ export function OsAmbientesComercialPanel({
                     <textarea
                       className={`mt-1 ${textareaClass}`}
                       value={row.especificacoes}
-                      disabled={disabled || pending}
+                      disabled={disabled || pending || !rowAtivo}
                       placeholder={t("os.ambientes.specificationsPlaceholder")}
                       onChange={(e) =>
                         updateRow(row.id, { especificacoes: e.target.value })
@@ -446,7 +540,7 @@ export function OsAmbientesComercialPanel({
                     <div className="mt-1">
                       <OsMoneyInput
                         compact
-                        disabled={disabled || pending}
+                        disabled={disabled || pending || !rowAtivo}
                         value={row.valor_comercial}
                         placeholder="$0.00"
                         onChange={(valor) =>
@@ -481,28 +575,37 @@ export function OsAmbientesComercialPanel({
                         </span>
                       ) : null}
                     </div>
-                    <OsPhotoUploadActions
-                      disabled={disabled || pending || uploading}
-                      onFilesSelected={(files) =>
-                        onFilesForAmbiente(
-                          row.id,
-                          row.nome,
-                          row.especificacoes,
-                          row.valor_comercial,
-                          index,
-                          files,
-                        )
-                      }
-                    />
-                    <VisitPhotoGrid
-                      anexos={anexosForRow(row)}
-                      disabled={disabled || pending}
-                      onRemove={removerAnexo}
-                    />
+                    {!rowAtivo ? (
+                      <p className="mt-2 text-xs font-light text-cc-muted">
+                        {t("os.ambientes.disabledHint")}
+                      </p>
+                    ) : (
+                      <OsPhotoUploadActions
+                        disabled={disabled || pending || uploading}
+                        onFilesSelected={(files) =>
+                          onFilesForAmbiente(
+                            row.id,
+                            row.nome,
+                            row.especificacoes,
+                            row.valor_comercial,
+                            index,
+                            files,
+                          )
+                        }
+                      />
+                    )}
+                    {rowAtivo || anexosForRow(row).length > 0 ? (
+                      <VisitPhotoGrid
+                        anexos={anexosForRow(row)}
+                        disabled={disabled || pending || !rowAtivo}
+                        onRemove={removerAnexo}
+                      />
+                    ) : null}
                   </div>
                 ) : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
 

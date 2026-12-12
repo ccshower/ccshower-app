@@ -170,7 +170,12 @@ async function resolveAmbienteIdForUpload(
   if (found?.id) {
     const { error: updErr } = await supabase
       .from("os_ambientes")
-      .update(payload)
+      .update({
+        nome: payload.nome,
+        especificacoes: payload.especificacoes,
+        valor_comercial: payload.valor_comercial,
+        sort_order: payload.sort_order,
+      })
       .eq("id", osAmbienteId);
     if (updErr) return { ok: false, message: updErr.message };
   } else {

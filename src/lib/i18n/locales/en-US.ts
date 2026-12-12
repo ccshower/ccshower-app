@@ -508,6 +508,16 @@ export const enUS = {
       empty: "No environments yet — add one for each bathroom, or use a single photo block below.",
       roomLabel: "Environment {n}",
       remove: "Remove",
+      disable: "Won't do this",
+      enable: "Re-enable",
+      disabledBadge: "Out of scope",
+      disabledHint:
+        "Measurements and photos stay. This room is left out of the contract and production.",
+      confirmDisable:
+        "Disable {name}? Nothing is deleted — the room stays on file and is left out of the job.",
+      lastActive: "Keep at least one environment active.",
+      disabledOk: "Room disabled. Measurements and photos were kept.",
+      enabledOk: "Room re-enabled.",
       name: "Name",
       namePlaceholder: "E.g. Master suite, Guest bath…",
       specifications: "Specifications",

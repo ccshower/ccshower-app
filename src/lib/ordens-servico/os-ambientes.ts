@@ -9,6 +9,8 @@ export type OsAmbienteFormRow = {
   nome: string;
   especificacoes: string;
   valor_comercial: string;
+  /** false = medido, mas fora do serviço. O registro e as fotos permanecem. */
+  ativo: boolean;
 };
 
 export type AmbientePhotoGroup = {
@@ -86,12 +88,17 @@ export function flattenVisitPhotosForPreview(
   return flat;
 }
 
+export function isAmbienteAtivo(amb: { ativo?: boolean | null }): boolean {
+  return amb.ativo !== false;
+}
+
 export function createEmptyAmbienteRow(): OsAmbienteFormRow {
   return {
     id: crypto.randomUUID(),
     nome: "",
     especificacoes: "",
     valor_comercial: "",
+    ativo: true,
   };
 }
 
@@ -103,6 +110,7 @@ export function ambienteRowFromDb(row: OsAmbiente): OsAmbienteFormRow {
     especificacoes: row.especificacoes ?? "",
     valor_comercial:
       n != null && Number.isFinite(n) && n > 0 ? moneyInputFromNumber(n) : "",
+    ativo: row.ativo !== false,
   };
 }
 
@@ -115,10 +123,54 @@ export function parseAmbienteValorInput(raw: string): number | null {
 /** Soma dos valores parciais informados nos ambientes (para pré-preencher total da OS). */
 export function somaValoresAmbientes(rows: OsAmbienteFormRow[]): number {
   return rows.reduce((acc, row) => {
+    if (row.ativo === false) return acc;
     const n = parseAmbienteValorInput(row.valor_comercial);
     if (n == null || n <= 0) return acc;
     return Math.round((acc + n) * 100) / 100;
   }, 0);
+}
+
+/** Soma dos parciais dos ambientes que ainda entram no serviço. */
+export function somaParciaisAmbientes(
+  rows: Array<{ valor_comercial?: number | string | null; ativo?: boolean | null }>,
+): number {
+  return rows.reduce((acc, row) => {
+    if (row.ativo === false) return acc;
+    const n =
+      typeof row.valor_comercial === "number"
+        ? row.valor_comercial
+        : Number(row.valor_comercial);
+    if (!Number.isFinite(n) || n <= 0) return acc;
+    return Math.round((acc + n) * 100) / 100;
+  }, 0);
+}
+
+/**
+ * Quando o total da OS era a soma dos cômodos, acompanha a soma nova.
+ * Total negociado (diferente da soma) não é alterado.
+ */
+export function patchTotaisAoMudarSomaAmbientes(
+  os: {
+    valor_comercial?: number | string | null;
+    valor_projeto?: number | string | null;
+    valor_final?: number | string | null;
+  },
+  somaAntes: number,
+  somaDepois: number,
+): Record<string, number> {
+  if (somaDepois <= 0 || Math.abs(somaAntes - somaDepois) < 0.001) return {};
+
+  const matches = (v: number | string | null | undefined) => {
+    if (v == null || v === "") return false;
+    const n = typeof v === "number" ? v : Number(v);
+    return Number.isFinite(n) && Math.abs(n - somaAntes) < 0.02;
+  };
+
+  const patch: Record<string, number> = {};
+  if (matches(os.valor_comercial)) patch.valor_comercial = somaDepois;
+  if (matches(os.valor_projeto)) patch.valor_projeto = somaDepois;
+  if (matches(os.valor_final)) patch.valor_final = somaDepois;
+  return patch;
 }
 
 /** Texto da soma para o hint (o `$` já está na tradução). Ex.: "2,500.00". */

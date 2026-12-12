@@ -2,6 +2,7 @@ import {
   BLOQUEIO_OPCOES_POR_ETAPA,
   motivoBloqueioPermitido,
 } from "@/lib/ordens-servico/bloqueio-operacional";
+import { isAmbienteAtivo } from "@/lib/ordens-servico/os-ambientes";
 import type { OsAmbiente, OsAnexo } from "@/lib/types/database";
 
 export const OS_AMBIENTE_INSTALACAO_STATUS = [
@@ -46,10 +47,11 @@ export function isAmbienteInstalacaoBloqueado(amb: OsAmbiente): boolean {
 
 /** OS voltou ao Projeto após instalação parcial (alguns concluídos, outros bloqueados). */
 export function osTemRetornoInstalacaoParcial(ambientes: OsAmbiente[]): boolean {
-  if (ambientes.length === 0) return false;
+  const emServico = ambientes.filter(isAmbienteAtivo);
+  if (emServico.length === 0) return false;
   let completed = 0;
   let blocked = 0;
-  for (const amb of ambientes) {
+  for (const amb of emServico) {
     const status = parseOsAmbienteInstalacaoStatus(amb.instalacao_status);
     if (status === "completed") completed++;
     if (status === "blocked") blocked++;
@@ -145,7 +147,8 @@ export function validarFinalizacaoInstalacaoAmbientes(
   ambientes: OsAmbiente[],
   fotos: Pick<OsAnexo, "os_ambiente_id">[],
 ): ValidacaoFinalizacaoInstalacao {
-  if (ambientes.length === 0) {
+  const emServico = ambientes.filter(isAmbienteAtivo);
+  if (emServico.length === 0) {
     return { ok: true, modo: "completa" };
   }
 
@@ -161,7 +164,7 @@ export function validarFinalizacaoInstalacaoAmbientes(
   let completed = 0;
   let blocked = 0;
 
-  for (const amb of ambientes) {
+  for (const amb of emServico) {
     const nome = amb.nome?.trim() || "Environment";
     const status = parseOsAmbienteInstalacaoStatus(amb.instalacao_status);
 

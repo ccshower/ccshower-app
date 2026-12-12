@@ -46,6 +46,15 @@ const sectionLabel =
 const NOTES_SAVE_DELAY_MS = 800;
 const PAYMENT_SAVE_DELAY_MS = 600;
 
+function paymentSignature(payment: InstallationPaymentCapture): string {
+  return JSON.stringify([
+    payment.received,
+    payment.amount.trim(),
+    payment.method,
+    payment.notes.trim(),
+  ]);
+}
+
 type NotesSaveStatus = "idle" | "saving" | "saved" | "error";
 
 type Props = {
@@ -65,7 +74,9 @@ export function OsWorkspaceInstallation({
   const ambientes = ordem.ambientes ?? [];
   const useAmbientes = ambientes.length > 0;
   const hasBlockedAmbiente = ambientes.some(
-    (a) => parseOsAmbienteInstalacaoStatus(a.instalacao_status) === "blocked",
+    (a) =>
+      a.ativo !== false &&
+      parseOsAmbienteInstalacaoStatus(a.instalacao_status) === "blocked",
   );
 
   const financial = buildInstallationFinancialStatus(ordem);
@@ -82,6 +93,8 @@ export function OsWorkspaceInstallation({
   const [payment, setPayment] = useState<InstallationPaymentCapture>(() =>
     installationPaymentFromOrdem(ordem),
   );
+  const lastSavedPaymentRef = useRef(paymentSignature(installationPaymentFromOrdem(ordem)));
+  const ackIntentRef = useRef<boolean | null>(null);
   const [balanceAcknowledged, setBalanceAcknowledged] = useState(
     ordem.installation_balance_pending_acknowledged ?? false,
   );
@@ -176,8 +189,14 @@ export function OsWorkspaceInstallation({
   }, [ordem.installation_execution_notes, ordem.id]);
 
   useEffect(() => {
-    setPayment(installationPaymentFromOrdem(ordem));
-    setBalanceAcknowledged(ordem.installation_balance_pending_acknowledged ?? false);
+    const next = installationPaymentFromOrdem(ordem);
+    lastSavedPaymentRef.current = paymentSignature(next);
+    setPayment(next);
+    const serverAck = Boolean(ordem.installation_balance_pending_acknowledged);
+    if (ackIntentRef.current == null || ackIntentRef.current === serverAck) {
+      ackIntentRef.current = null;
+      setBalanceAcknowledged(serverAck);
+    }
   }, [
     ordem.id,
     ordem.installation_payment_received,
@@ -249,11 +268,17 @@ export function OsWorkspaceInstallation({
   }, [executionNotes, ordem.id]);
 
   useEffect(() => {
+    const sig = paymentSignature(payment);
+    if (sig === lastSavedPaymentRef.current) return;
+
     if (savePaymentTimerRef.current) clearTimeout(savePaymentTimerRef.current);
     savePaymentTimerRef.current = setTimeout(() => {
       void (async () => {
         const r = await salvarPagamentoInstalacao(ordem.id, payment);
-        if (r.ok) onAtualizadoRef.current();
+        if (!r.ok) return;
+        if (paymentSignature(payment) !== sig) return;
+        lastSavedPaymentRef.current = sig;
+        onAtualizadoRef.current();
       })();
     }, PAYMENT_SAVE_DELAY_MS);
 
@@ -306,6 +331,7 @@ export function OsWorkspaceInstallation({
   }
 
   function onBalanceAckToggle(checked: boolean) {
+    ackIntentRef.current = checked;
     setBalanceAcknowledged(checked);
     if (checked) {
       setPayment({
@@ -315,11 +341,17 @@ export function OsWorkspaceInstallation({
         notes: "",
       });
     }
-    startTransition(async () => {
+    void (async () => {
       const r = await confirmarSaldoPendenteInstalacao(ordem.id, checked);
-      if (!r.ok) setMsg(r.message);
-      else onAtualizado();
-    });
+      if (ackIntentRef.current !== checked) return;
+      if (!r.ok) {
+        ackIntentRef.current = null;
+        setBalanceAcknowledged(!checked);
+        setMsg(r.message);
+        return;
+      }
+      onAtualizado();
+    })();
   }
 
   function salvarRepairValor() {
@@ -341,6 +373,7 @@ export function OsWorkspaceInstallation({
     if (!confirm(confirmMsg)) return;
 
     for (const amb of ambientes) {
+      if (amb.ativo === false) continue;
       const nome = amb.nome?.trim() || "Ambiente";
       const st = parseOsAmbienteInstalacaoStatus(amb.instalacao_status);
       if (st === "pending") {
@@ -556,13 +589,13 @@ export function OsWorkspaceInstallation({
                 </div>
               </div>
             ) : (
-              <label className="flex cursor-pointer items-start gap-2.5">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-sm py-1">
                 <input
                   type="checkbox"
                   checked={balanceAcknowledged}
-                  disabled={busy}
+                  disabled={fluxoBloqueado}
                   onChange={(e) => onBalanceAckToggle(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-cc-border accent-cc-ink"
+                  className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-cc-border accent-cc-ink"
                 />
                 <span className="text-sm font-light text-cc-deep">
                   {t("os.workspace.installation.balanceAcknowledge")}

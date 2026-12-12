@@ -340,7 +340,7 @@ export function OsWorkspaceProject({
         </div>
       </section>
 
-      <OsAmbientesVisitPhotosProject ordem={ordem} />
+      <OsAmbientesVisitPhotosProject ordem={ordem} onAtualizado={onAtualizado} />
 
       <OsAmbientesCncProjectPanel
         ordem={ordem}

@@ -506,6 +506,16 @@ export const ptBR = {
       empty: "Nenhum ambiente — adicione um por banheiro ou use o bloco único de fotos abaixo.",
       roomLabel: "Ambiente {n}",
       remove: "Remover",
+      disable: "Não vai fazer",
+      enable: "Reativar",
+      disabledBadge: "Fora do serviço",
+      disabledHint:
+        "Medidas e fotos continuam aqui. Este cômodo fica fora do contrato e da produção.",
+      confirmDisable:
+        "Desabilitar {name}? Nada é apagado — o cômodo continua na OS e fica fora do serviço.",
+      lastActive: "Deixe pelo menos um ambiente ativo.",
+      disabledOk: "Ambiente desabilitado. Medidas e fotos foram mantidas.",
+      enabledOk: "Ambiente reativado.",
       name: "Nome",
       namePlaceholder: "Ex.: Suíte master, Banheiro social…",
       specifications: "Especificações",

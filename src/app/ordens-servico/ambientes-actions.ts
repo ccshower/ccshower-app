@@ -6,6 +6,8 @@ import { verificarOsFluxoLiberado } from "@/app/ordens-servico/bloqueio-operacio
 import {
   OS_AMBIENTES_MAX,
   parseAmbienteValorInput,
+  patchTotaisAoMudarSomaAmbientes,
+  somaParciaisAmbientes,
   type OsAmbienteFormRow,
 } from "@/lib/ordens-servico/os-ambientes";
 import { parseOsStage } from "@/lib/ordens-servico/operacional-snapshot";
@@ -43,7 +45,6 @@ export async function listarAmbientesOs(
       .from("os_ambientes")
       .select("*")
       .eq("ordem_servico_id", osId)
-      .eq("ativo", true)
       .order("sort_order", { ascending: true })
       .order("criado_em", { ascending: true });
 
@@ -68,7 +69,7 @@ export async function salvarAmbientesComercial(
 
     const { data: os, error: osErr } = await supabase
       .from("ordens_servico")
-      .select("id, empresa_id, etapa_atual")
+      .select("id, empresa_id, etapa_atual, valor_comercial, valor_projeto, valor_final")
       .eq("id", osId)
       .single();
 
@@ -94,6 +95,7 @@ export async function salvarAmbientesComercial(
         especificacoes: row.especificacoes.trim(),
         valor_comercial: parseAmbienteValorInput(row.valor_comercial),
         sort_order: index,
+        ativo: row.ativo !== false,
       }))
       .filter((row) => row.nome.length > 0);
 
@@ -107,11 +109,13 @@ export async function salvarAmbientesComercial(
 
     const { data: existing } = await supabase
       .from("os_ambientes")
-      .select("id")
-      .eq("ordem_servico_id", osId)
-      .eq("ativo", true);
+      .select("id, valor_comercial, ativo")
+      .eq("ordem_servico_id", osId);
+
+    const somaAntes = somaParciaisAmbientes(existing ?? []);
 
     const toDeactivate = (existing ?? [])
+      .filter((r) => r.ativo !== false)
       .map((r) => r.id as string)
       .filter((id) => !keepIds.includes(id));
 
@@ -133,7 +137,7 @@ export async function salvarAmbientesComercial(
         especificacoes: row.especificacoes || null,
         valor_comercial: row.valor_comercial,
         sort_order: row.sort_order,
-        ativo: true,
+        ativo: row.ativo,
       };
 
       const { data: found } = await supabase
@@ -164,6 +168,10 @@ export async function salvarAmbientesComercial(
       }
     }
 
+    const somaDepois = somaParciaisAmbientes(trimmed);
+    const totais = await aplicarPatchTotaisAmbientes(supabase, osId, os, somaAntes, somaDepois);
+    if (totais) return totais;
+
     const { ambientes } = await listarAmbientesOs(osId);
     revalidateOs(osId);
     return { ok: true, id: osId, ambientes };
@@ -171,6 +179,121 @@ export async function salvarAmbientesComercial(
     return {
       ok: false,
       message: e instanceof Error ? e.message : "Error saving environments",
+    };
+  }
+}
+
+async function aplicarPatchTotaisAmbientes(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  osId: string,
+  os: {
+    etapa_atual: string;
+    valor_comercial: number | string | null;
+    valor_projeto: number | string | null;
+    valor_final: number | string | null;
+  },
+  somaAntes: number,
+  somaDepois: number,
+): Promise<ActionResult | null> {
+  const patch = patchTotaisAoMudarSomaAmbientes(os, somaAntes, somaDepois);
+  if (Object.keys(patch).length === 0) return null;
+
+  const { error } = await supabase.from("ordens_servico").update(patch).eq("id", osId);
+  if (error) return { ok: false, message: error.message };
+  return null;
+}
+
+/** Tira o cômodo do serviço sem apagar medidas nem fotos. `ativo: true` reativa. */
+export async function definirAmbienteAtivo(
+  osId: string,
+  ambienteId: string,
+  ativo: boolean,
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireAuth();
+    const bloqueio = await verificarOsFluxoLiberado(supabase, osId);
+    if (bloqueio) return bloqueio;
+
+    const { data: os, error: osErr } = await supabase
+      .from("ordens_servico")
+      .select("id, etapa_atual, valor_comercial, valor_projeto, valor_final")
+      .eq("id", osId)
+      .single();
+
+    if (osErr || !os) {
+      return { ok: false, message: osErr?.message ?? "Work order not found" };
+    }
+
+    if (parseOsStage(os.etapa_atual as string) === "completed") {
+      return { ok: false, message: "Work order is already completed" };
+    }
+
+    const { data: existing, error: listErr } = await supabase
+      .from("os_ambientes")
+      .select("id, ativo, instalacao_status, valor_comercial")
+      .eq("ordem_servico_id", osId);
+
+    if (listErr) return { ok: false, message: listErr.message };
+
+    const lista = existing ?? [];
+    const alvo = lista.find((row) => row.id === ambienteId);
+    if (!alvo) return { ok: false, message: "Environment not found" };
+
+    if (!ativo && alvo.instalacao_status === "completed") {
+      return { ok: false, message: "Environment already installed" };
+    }
+
+    if (!ativo) {
+      const outrosAtivos = lista.filter(
+        (row) => row.id !== ambienteId && row.ativo !== false,
+      );
+      if (outrosAtivos.length === 0) {
+        return { ok: false, message: "Keep at least one active environment" };
+      }
+    }
+
+    const somaAntes = somaParciaisAmbientes(lista);
+
+    const { data: updated, error: updErr } = await supabase
+      .from("os_ambientes")
+      .update({ ativo })
+      .eq("id", ambienteId)
+      .eq("ordem_servico_id", osId)
+      .select("id");
+
+    if (updErr) return { ok: false, message: updErr.message };
+    if (!updated?.length) {
+      return {
+        ok: false,
+        message: "Could not update the environment. Check permissions.",
+      };
+    }
+
+    const somaDepois = somaParciaisAmbientes(
+      lista.map((row) =>
+        row.id === ambienteId ? { ...row, ativo } : row,
+      ),
+    );
+    const totais = await aplicarPatchTotaisAmbientes(
+      supabase,
+      osId,
+      {
+        etapa_atual: os.etapa_atual as string,
+        valor_comercial: os.valor_comercial as number | null,
+        valor_projeto: os.valor_projeto as number | null,
+        valor_final: os.valor_final as number | null,
+      },
+      somaAntes,
+      somaDepois,
+    );
+    if (totais) return totais;
+
+    revalidateOs(osId);
+    return { ok: true, id: osId };
+  } catch (e) {
+    return {
+      ok: false,
+      message: e instanceof Error ? e.message : "Error updating environment",
     };
   }
 }

@@ -101,7 +101,6 @@ export async function loadOrdemServicoDetalhe(
         .from("os_ambientes")
         .select("*")
         .eq("ordem_servico_id", id)
-        .eq("ativo", true)
         .order("sort_order", { ascending: true })
         .order("criado_em", { ascending: true }),
       supabase

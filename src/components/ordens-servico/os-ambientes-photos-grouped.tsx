@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   flattenVisitPhotosForPreview,
   formatAmbienteValorDisplay,
   groupVisitPhotosByAmbiente,
+  isAmbienteAtivo,
   type VisitPhotoPreviewItem,
 } from "@/lib/ordens-servico/os-ambientes";
 import {
@@ -25,6 +26,7 @@ type Props = {
   onPhotoClick?: (item: VisitPhotoPreviewItem, flatIndex: number) => void;
   /** project: exibe ambientes mesmo sem foto */
   showEmptyAmbientes?: boolean;
+  ambienteAction?: (ambiente: OsAmbiente) => ReactNode;
 };
 
 function PhotoThumb({
@@ -104,6 +106,7 @@ export function OsAmbientesPhotosGrouped({
   variant,
   onPhotoClick,
   showEmptyAmbientes = false,
+  ambienteAction,
 }: Props) {
   const { groups, orphans, flat, generalLabel } = useVisitPhotosGrouped(anexos, ambientes);
 
@@ -150,12 +153,18 @@ export function OsAmbientesPhotosGrouped({
         const concluido = amb ? isAmbienteInstalacaoConcluido(amb) : false;
         const bloqueado = amb ? isAmbienteInstalacaoBloqueado(amb) : false;
         const instalacao = amb ? ambienteInstalacaoFromRow(amb) : null;
+        const fora = amb ? !isAmbienteAtivo(amb) : false;
 
         return (
-        <div key={group.ambienteId}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-medium text-cc-ink">{group.nome}</p>
+        <div key={group.ambienteId} className={fora ? "rounded-sm border border-dashed border-cc-border bg-cc-surface/40 p-2" : undefined}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={`text-sm font-medium ${fora ? "text-cc-muted" : "text-cc-ink"}`}>{group.nome}</p>
             <div className="flex flex-wrap items-center gap-2">
+              {fora ? (
+                <span className="rounded-ds bg-cc-canvas px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cc-muted">
+                  {t("os.ambientes.disabledBadge")}
+                </span>
+              ) : null}
               {retornoParcial && concluido ? (
                 <span className="rounded-ds bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
                   {t("os.workspace.project.ambienteInstalado")}
@@ -176,8 +185,14 @@ export function OsAmbientesPhotosGrouped({
                   {t("os.ambientes.photoCount", { count: String(group.fotos.length) })}
                 </p>
               ) : null}
+              {amb && ambienteAction ? ambienteAction(amb) : null}
             </div>
           </div>
+          {fora ? (
+            <p className="mt-1 text-xs font-light text-cc-muted">
+              {t("os.ambientes.disabledHint")}
+            </p>
+          ) : null}
           {bloqueado && instalacao?.bloqueio_motivo ? (
             <p className="mt-1 text-xs text-amber-800">
               {instalacao.bloqueio_categoria}: {instalacao.bloqueio_motivo}
@@ -214,7 +229,7 @@ export function OsAmbientesPhotosGrouped({
                 </li>
               ))}
             </ul>
-          ) : showEmptyAmbientes ? (
+          ) : showEmptyAmbientes && !fora ? (
             <p
               className={`mt-2 text-xs ${
                 concluido ? "text-cc-muted" : "text-amber-700"
