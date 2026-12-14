@@ -18,7 +18,7 @@ import { OsInstallationSeparationCard } from "@/components/ordens-servico/worksp
 import { OsPhotoUploadActions } from "@/components/ordens-servico/os-photo-upload-actions";
 import { OsMoneyInput } from "@/components/ordens-servico/os-valores-etapa-fields";
 import { t } from "@/lib/i18n";
-import { parseOsAmbienteInstalacaoStatus, validarCapturaBloqueioAmbiente, validarFinalizacaoInstalacaoAmbientes } from "@/lib/ordens-servico/os-ambiente-instalacao";
+import { parseOsAmbienteInstalacaoStatus, validarFinalizacaoInstalacaoAmbientes } from "@/lib/ordens-servico/os-ambiente-instalacao";
 import { formatOsValorUsd } from "@/lib/ordens-servico/os-valores-etapa";
 import {
   buildInstallationFinancialStatus,
@@ -143,6 +143,11 @@ export function OsWorkspaceInstallation({
   const hintFinalizarDesabilitado = useMemo(() => {
     if (podeFinalizar) return null;
     if (!validacaoAmbientes.ok && "message" in validacaoAmbientes) {
+      if (validacaoAmbientes.code === "permanece_pendente") {
+        return t("os.workspace.installation.ambienteStaysPending", {
+          names: (validacaoAmbientes.pendingNames ?? []).join(", "),
+        });
+      }
       return validacaoAmbientes.message;
     }
     if (!checklistPronto) {
@@ -367,30 +372,21 @@ export function OsWorkspaceInstallation({
   }
 
   function finalizar() {
+    if (!validacaoAmbientes.ok) {
+      setMsg(
+        validacaoAmbientes.code === "permanece_pendente"
+          ? t("os.workspace.installation.ambienteStaysPending", {
+              names: (validacaoAmbientes.pendingNames ?? []).join(", "),
+            })
+          : validacaoAmbientes.message,
+      );
+      return;
+    }
+
     const confirmMsg = hasBlockedAmbiente
       ? t("os.workspace.installation.confirmFinishPartial")
       : t("os.workspace.installation.confirmFinish");
     if (!confirm(confirmMsg)) return;
-
-    for (const amb of ambientes) {
-      if (amb.ativo === false) continue;
-      const nome = amb.nome?.trim() || "Ambiente";
-      const st = parseOsAmbienteInstalacaoStatus(amb.instalacao_status);
-      if (st === "pending") {
-        setMsg(`${nome}: ${t("os.workspace.installation.ambientePendingBeforeFinish")}`);
-        return;
-      }
-      if (st === "blocked") {
-        const blockErr = validarCapturaBloqueioAmbiente(
-          amb.instalacao_bloqueio_categoria,
-          amb.instalacao_bloqueio_motivo,
-        );
-        if (blockErr) {
-          setMsg(`${nome}: ${t("os.workspace.installation.ambienteBlockBeforeFinish")}`);
-          return;
-        }
-      }
-    }
 
     startTransition(async () => {
       setMsg(null);

@@ -49,6 +49,7 @@ function AmbienteInstalacaoCard({
   fotos,
   disabled,
   canDisable,
+  fotoOpcionalPendente,
   onAtualizado,
   onReloadFotos,
   onMessage,
@@ -58,6 +59,7 @@ function AmbienteInstalacaoCard({
   fotos: OsAnexoComUrl[];
   disabled?: boolean;
   canDisable: boolean;
+  fotoOpcionalPendente: boolean;
   onAtualizado: () => void;
   onReloadFotos: () => Promise<void>;
   onMessage?: (message: string | null) => void;
@@ -380,11 +382,15 @@ function AmbienteInstalacaoCard({
               </li>
             ))}
           </ul>
-        ) : (
+        ) : status === "completed" || (status === "pending" && !fotoOpcionalPendente) ? (
           <p className="mt-2 text-xs text-amber-700">
             {t("os.workspace.installation.ambientePhotosRequired")}
           </p>
-        )}
+        ) : status === "pending" && fotoOpcionalPendente ? (
+          <p className="mt-2 text-xs text-cc-muted">
+            {t("os.workspace.installation.ambientePhotoOptionalPending")}
+          </p>
+        ) : null}
         {isAmbienteInstalacaoConcluido(ambiente) && fotos.length === 0 ? (
           <p className="mt-2 text-xs font-medium text-amber-800">
             {t("os.workspace.installation.ambienteConcluidoSemFoto")}
@@ -426,6 +432,7 @@ export function OsAmbientesInstallationPanel({
             fotos={groups.find((g) => g.ambienteId === amb.id)?.fotos ?? []}
             disabled={disabled}
             canDisable={podeDesabilitar}
+            fotoOpcionalPendente={podeDesabilitar}
             onAtualizado={onAtualizado}
             onReloadFotos={onReloadFotos}
             onMessage={onMessage}

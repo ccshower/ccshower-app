@@ -342,7 +342,7 @@ export const enUS = {
           "Some environments are blocked. Completed ones will be saved and the work order returns to Project for blocked bathrooms. Continue?",
         ambientesTitle: "Environments",
         ambientesHint:
-          "Register photos and status per bathroom. You can complete some and block others (missing material, broken glass, etc.).",
+          "Register photos and status per bathroom. You can complete some and block others (missing material, broken glass, etc.). With more than one room, unfinished rooms stay pending and a photo is not required.",
         ambienteStatus: {
           pending: "Pending",
           completed: "Completed",
@@ -364,6 +364,10 @@ export const enUS = {
         financialIncomplete: "Record balance payment or confirm it remains pending.",
         ambientePendingBeforeFinish:
           "Mark as completed or blocked (and save the block) before finishing.",
+        ambienteStaysPending:
+          "{names} stay pending. With more than one room, unfinished rooms stay pending and a photo is not required.",
+        ambientePhotoOptionalPending:
+          "Photo is optional while this room stays pending.",
         ambienteBlockBeforeFinish: "Save the block with category and reason before finishing.",
         photosGeneral: "General photos (no environment linked)",
         ambienteJaInstaladoHint:

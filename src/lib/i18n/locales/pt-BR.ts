@@ -341,7 +341,7 @@ export const ptBR = {
           "Há ambientes bloqueados. Os concluídos serão registrados e a OS volta ao Projeto para os banheiros bloqueados. Continuar?",
         ambientesTitle: "Ambientes",
         ambientesHint:
-          "Registre fotos e status por banheiro. É possível concluir alguns e bloquear outros (material faltando, vidro quebrado, etc.).",
+          "Registre fotos e status por banheiro. É possível concluir alguns e bloquear outros (material faltando, vidro quebrado, etc.). Com mais de um cômodo, o que não for feito fica pendente e a foto não é obrigatória.",
         ambienteStatus: {
           pending: "Pendente",
           completed: "Concluído",
@@ -363,6 +363,10 @@ export const ptBR = {
         financialIncomplete: "Registre o pagamento do saldo ou confirme que permanece pendente.",
         ambientePendingBeforeFinish:
           "Marque como concluído ou bloqueado (e salve o bloqueio) antes de finalizar.",
+        ambienteStaysPending:
+          "{names} ficam pendentes. Com mais de um cômodo, o que não for feito permanece pendente e a foto não é obrigatória.",
+        ambientePhotoOptionalPending:
+          "Foto opcional enquanto este cômodo estiver pendente.",
         ambienteBlockBeforeFinish: "Salve o bloqueio com categoria e motivo antes de finalizar.",
         photosGeneral: "Fotos gerais (sem ambiente vinculado)",
         ambienteJaInstaladoHint: "Este ambiente já foi instalado. Não é necessário nova ação aqui.",

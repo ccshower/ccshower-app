@@ -140,7 +140,12 @@ export function validarCapturaBloqueioAmbiente(
 
 export type ValidacaoFinalizacaoInstalacao =
   | { ok: true; modo: "completa" | "parcial_projeto" }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      code?: "permanece_pendente";
+      pendingNames?: string[];
+    };
 
 /** Valida ambientes antes de finalizar instalação (multi-banheiro). */
 export function validarFinalizacaoInstalacaoAmbientes(
@@ -161,14 +166,20 @@ export function validarFinalizacaoInstalacaoAmbientes(
     );
   }
 
+  const variosComodos = emServico.length > 1;
   let completed = 0;
   let blocked = 0;
+  const pendingNames: string[] = [];
 
   for (const amb of emServico) {
     const nome = amb.nome?.trim() || "Environment";
     const status = parseOsAmbienteInstalacaoStatus(amb.instalacao_status);
 
     if (status === "pending") {
+      if (variosComodos) {
+        pendingNames.push(nome);
+        continue;
+      }
       return {
         ok: false,
         message: `${nome}: mark as completed or blocked before finishing.`,
@@ -194,6 +205,16 @@ export function validarFinalizacaoInstalacaoAmbientes(
       return { ok: false, message: `${nome}: ${blockErr}` };
     }
     blocked++;
+  }
+
+  if (pendingNames.length > 0) {
+    const names = pendingNames.join(", ");
+    return {
+      ok: false,
+      code: "permanece_pendente",
+      pendingNames,
+      message: `${names} stay pending. With more than one room, unfinished rooms stay pending and a photo is not required.`,
+    };
   }
 
   if (completed === 0 && blocked > 0) {
