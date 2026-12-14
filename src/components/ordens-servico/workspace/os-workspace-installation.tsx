@@ -144,9 +144,7 @@ export function OsWorkspaceInstallation({
     if (podeFinalizar) return null;
     if (!validacaoAmbientes.ok && "message" in validacaoAmbientes) {
       if (validacaoAmbientes.code === "permanece_pendente") {
-        return t("os.workspace.installation.ambienteStaysPending", {
-          names: (validacaoAmbientes.pendingNames ?? []).join(", "),
-        });
+        return t("os.workspace.installation.ambienteStaysPending");
       }
       return validacaoAmbientes.message;
     }
@@ -375,17 +373,26 @@ export function OsWorkspaceInstallation({
     if (!validacaoAmbientes.ok) {
       setMsg(
         validacaoAmbientes.code === "permanece_pendente"
-          ? t("os.workspace.installation.ambienteStaysPending", {
-              names: (validacaoAmbientes.pendingNames ?? []).join(", "),
-            })
+          ? t("os.workspace.installation.ambienteStaysPending")
           : validacaoAmbientes.message,
       );
       return;
     }
 
+    const pendingNames = ambientes
+      .filter(
+        (a) =>
+          a.ativo !== false &&
+          parseOsAmbienteInstalacaoStatus(a.instalacao_status) === "pending",
+      )
+      .map((a) => a.nome?.trim() || "Environment");
     const confirmMsg = hasBlockedAmbiente
       ? t("os.workspace.installation.confirmFinishPartial")
-      : t("os.workspace.installation.confirmFinish");
+      : pendingNames.length > 0
+        ? t("os.workspace.installation.confirmFinishWithPending", {
+            names: pendingNames.join(", "),
+          })
+        : t("os.workspace.installation.confirmFinish");
     if (!confirm(confirmMsg)) return;
 
     startTransition(async () => {

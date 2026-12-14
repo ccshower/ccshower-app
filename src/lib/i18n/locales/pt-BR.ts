@@ -337,6 +337,8 @@ export const ptBR = {
         finishing: "Finalizando…",
         confirmFinish:
           "Finalizar instalação e concluir a OS? Esta ação segue o fluxo oficial.",
+        confirmFinishWithPending:
+          "Cômodos não feitos ({names}) ficam pendentes e não precisam de foto. Finalizar a instalação mesmo assim?",
         confirmFinishPartial:
           "Há ambientes bloqueados. Os concluídos serão registrados e a OS volta ao Projeto para os banheiros bloqueados. Continuar?",
         ambientesTitle: "Ambientes",
@@ -364,7 +366,7 @@ export const ptBR = {
         ambientePendingBeforeFinish:
           "Marque como concluído ou bloqueado (e salve o bloqueio) antes de finalizar.",
         ambienteStaysPending:
-          "{names} ficam pendentes. Com mais de um cômodo, o que não for feito permanece pendente e a foto não é obrigatória.",
+          "Conclua pelo menos um cômodo antes de finalizar. Cômodos pendentes não precisam de foto.",
         ambientePhotoOptionalPending:
           "Foto opcional enquanto este cômodo estiver pendente.",
         ambienteBlockBeforeFinish: "Salve o bloqueio com categoria e motivo antes de finalizar.",

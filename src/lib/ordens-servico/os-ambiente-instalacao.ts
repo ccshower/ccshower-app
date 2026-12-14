@@ -207,13 +207,13 @@ export function validarFinalizacaoInstalacaoAmbientes(
     blocked++;
   }
 
-  if (pendingNames.length > 0) {
-    const names = pendingNames.join(", ");
+  if (completed === 0 && pendingNames.length > 0 && blocked === 0) {
     return {
       ok: false,
       code: "permanece_pendente",
       pendingNames,
-      message: `${names} stay pending. With more than one room, unfinished rooms stay pending and a photo is not required.`,
+      message:
+        "Complete at least one room before finishing. Pending rooms do not need a photo.",
     };
   }
 

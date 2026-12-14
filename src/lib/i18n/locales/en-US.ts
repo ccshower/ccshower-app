@@ -338,6 +338,8 @@ export const enUS = {
         finishing: "Finishing…",
         confirmFinish:
           "Finish installation and complete the work order? This follows the official workflow.",
+        confirmFinishWithPending:
+          "Unfinished rooms ({names}) stay pending and do not need a photo. Finish the installation anyway?",
         confirmFinishPartial:
           "Some environments are blocked. Completed ones will be saved and the work order returns to Project for blocked bathrooms. Continue?",
         ambientesTitle: "Environments",
@@ -365,7 +367,7 @@ export const enUS = {
         ambientePendingBeforeFinish:
           "Mark as completed or blocked (and save the block) before finishing.",
         ambienteStaysPending:
-          "{names} stay pending. With more than one room, unfinished rooms stay pending and a photo is not required.",
+          "Complete at least one room before finishing. Pending rooms do not need a photo.",
         ambientePhotoOptionalPending:
           "Photo is optional while this room stays pending.",
         ambienteBlockBeforeFinish: "Save the block with category and reason before finishing.",
